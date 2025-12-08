@@ -15,6 +15,8 @@
       "react/jsx-dev-runtime": "https://esm.sh/react@18.3.1/jsx-dev-runtime?dev",
       "remotion": "https://esm.sh/remotion@4.0.350?external=react,react-dom&dev",
       "@remotion/player": "https://esm.sh/@remotion/player@4.0.350?external=react,react-dom&dev",
+      "@remotion/gif": "https://esm.sh/@remotion/gif@4.0.350?external=react,react-dom,remotion&dev",
+      "@remotion/transitions": "https://esm.sh/@remotion/transitions@4.0.350?external=react,react-dom,remotion&dev",
       "@websim/remotion/player": "https://esm.websim.com/@websim/remotion/player",
       "framer-motion": "https://esm.sh/framer-motion@10.16.4?dev",
       "prismjs": "https://esm.sh/prismjs@1.29.0",
@@ -44,6 +46,19 @@
     /* Candy Crush visual vibe */
     .map-bg {
         background: radial-gradient(circle at 50% 50%, #2b2144 0%, #1a1a2e 100%);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1e1e1e; 
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #333; 
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #444; 
     }
   </style>
 </head>

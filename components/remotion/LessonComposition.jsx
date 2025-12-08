@@ -1,9 +1,8 @@
 import { jsxDEV } from "react/jsx-dev-runtime";
 import React from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, spring, useVideoConfig } from "remotion";
-const Slide = ({ title, text, code, index }) => {
+import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, useVideoConfig, Audio } from "remotion";
+const Slide = ({ title, text, code, audioUrl, index }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
   const opacity = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: "clamp" });
   const y = interpolate(frame, [0, 20], [50, 0], { extrapolateRight: "clamp" });
   return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: {
@@ -12,70 +11,91 @@ const Slide = ({ title, text, code, index }) => {
     alignItems: "center",
     padding: 40,
     opacity
-  }, children: /* @__PURE__ */ jsxDEV("div", { style: { transform: `translateY(${y}px)`, width: "100%" }, children: [
-    /* @__PURE__ */ jsxDEV("h1", { style: {
-      color: "#60a5fa",
-      fontSize: 48,
-      marginBottom: 30,
-      textAlign: "center",
-      fontFamily: "sans-serif",
-      fontWeight: "bold"
-    }, children: title }, void 0, false, {
+  }, children: [
+    audioUrl && /* @__PURE__ */ jsxDEV(Audio, { src: audioUrl }, void 0, false, {
+      fileName: "<stdin>",
+      lineNumber: 19,
+      columnNumber: 20
+    }),
+    /* @__PURE__ */ jsxDEV("div", { style: { transform: `translateY(${y}px)`, width: "100%", maxWidth: "600px" }, children: [
+      /* @__PURE__ */ jsxDEV("h1", { style: {
+        color: "#60a5fa",
+        fontSize: 48,
+        marginBottom: 30,
+        textAlign: "center",
+        fontFamily: "sans-serif",
+        fontWeight: "bold",
+        lineHeight: 1.2,
+        textShadow: "0 4px 10px rgba(0,0,0,0.5)"
+      }, children: title }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 22,
+        columnNumber: 9
+      }),
+      /* @__PURE__ */ jsxDEV("div", { style: {
+        color: "#e2e8f0",
+        fontSize: 24,
+        lineHeight: 1.5,
+        marginBottom: 40,
+        textAlign: "center",
+        fontFamily: "sans-serif",
+        backgroundColor: "rgba(0,0,0,0.3)",
+        padding: 24,
+        borderRadius: 12,
+        backdropFilter: "blur(5px)"
+      }, children: text }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 35,
+        columnNumber: 9
+      }),
+      code && /* @__PURE__ */ jsxDEV("div", { style: {
+        backgroundColor: "#000",
+        padding: 20,
+        borderRadius: 15,
+        fontFamily: "monospace",
+        color: "#4ade80",
+        fontSize: 18,
+        whiteSpace: "pre-wrap",
+        border: "2px solid #334155",
+        boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
+        textAlign: "left",
+        maxHeight: "350px",
+        overflow: "hidden"
+      }, children: code }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 51,
+        columnNumber: 11
+      })
+    ] }, void 0, true, {
       fileName: "<stdin>",
       lineNumber: 21,
-      columnNumber: 9
-    }),
-    /* @__PURE__ */ jsxDEV("p", { style: {
-      color: "#e2e8f0",
-      fontSize: 28,
-      lineHeight: 1.5,
-      marginBottom: 40,
-      textAlign: "center",
-      fontFamily: "sans-serif"
-    }, children: text }, void 0, false, {
-      fileName: "<stdin>",
-      lineNumber: 32,
-      columnNumber: 9
-    }),
-    code && /* @__PURE__ */ jsxDEV("div", { style: {
-      backgroundColor: "#000",
-      padding: 20,
-      borderRadius: 15,
-      fontFamily: "monospace",
-      color: "#4ade80",
-      fontSize: 24,
-      whiteSpace: "pre-wrap",
-      border: "2px solid #334155",
-      boxShadow: "0 10px 25px rgba(0,0,0,0.5)"
-    }, children: code }, void 0, false, {
-      fileName: "<stdin>",
-      lineNumber: 44,
-      columnNumber: 11
+      columnNumber: 7
     })
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 20,
-    columnNumber: 7
-  }) }, void 0, false, {
-    fileName: "<stdin>",
-    lineNumber: 13,
+    lineNumber: 12,
     columnNumber: 5
   });
 };
 const LessonComposition = ({ slides }) => {
-  const SLIDE_DURATION = 150;
+  let currentStart = 0;
   if (!slides || slides.length === 0) return null;
-  return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: { backgroundColor: "#000" }, children: slides.map((slide, index) => /* @__PURE__ */ jsxDEV(Sequence, { from: index * SLIDE_DURATION, durationInFrames: SLIDE_DURATION, children: /* @__PURE__ */ jsxDEV(Slide, { ...slide, index }, void 0, false, {
+  return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: { backgroundColor: "#000" }, children: slides.map((slide, index) => {
+    const duration = slide.durationInFrames || 150;
+    const from = currentStart;
+    currentStart += duration;
+    return /* @__PURE__ */ jsxDEV(Sequence, { from, durationInFrames: duration, children: /* @__PURE__ */ jsxDEV(Slide, { ...slide, index }, void 0, false, {
+      fileName: "<stdin>",
+      lineNumber: 87,
+      columnNumber: 13
+    }) }, index, false, {
+      fileName: "<stdin>",
+      lineNumber: 86,
+      columnNumber: 11
+    });
+  }) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 72,
-    columnNumber: 11
-  }) }, index, false, {
-    fileName: "<stdin>",
-    lineNumber: 71,
-    columnNumber: 9
-  })) }, void 0, false, {
-    fileName: "<stdin>",
-    lineNumber: 69,
+    lineNumber: 79,
     columnNumber: 5
   });
 };

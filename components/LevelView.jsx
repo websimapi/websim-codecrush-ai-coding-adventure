@@ -5,56 +5,105 @@ import { LessonComposition } from "./remotion/LessonComposition.jsx";
 import Quiz from "./Quiz.jsx";
 import CodingChallenge from "./CodingChallenge.jsx";
 import confetti from "canvas-confetti";
+const room = new WebsimSocket();
 function LevelView({ level, onComplete, onBack }) {
   const [phase, setPhase] = useState("loading");
   const [aiContent, setAiContent] = useState(null);
   const [error, setError] = useState(null);
+  const [loadingStatus, setLoadingStatus] = useState("Initializing...");
   useEffect(() => {
     generateLevelContent();
   }, [level]);
   const generateLevelContent = async () => {
     try {
       setPhase("loading");
+      setError(null);
+      setLoadingStatus("Checking knowledge base...");
+      const cachedRecords = await room.collection("level_content_v2").filter({ level_id: level.id }).getList();
+      if (cachedRecords && cachedRecords.length > 0) {
+        console.log("Found cached content", cachedRecords[0]);
+        setAiContent(cachedRecords[0].data);
+        setPhase("video");
+        return;
+      }
+      setLoadingStatus("Consulting the AI Oracle...");
       const prompt = `
-        Create a coding lesson.
+        Create a detailed, step-by-step coding lesson for a beginner.
         Topic: ${level.topic}
         Description: ${level.description}
-        Context: Javascript (ES6), HTML, CSS.
+        Tech Stack: Javascript (ES6), HTML, CSS.
 
-        Return JSON ONLY with this schema:
+        You must return a valid JSON object with the following structure:
         {
           "slides": [
-            { "title": "string", "text": "string (short explanation, max 20 words)", "code": "string (optional code snippet)" }
+            { 
+              "title": "Title of the slide", 
+              "text": "The exact spoken narration script. Keep it conversational, clear, and engaging. Explain the concept thoroughly as if teaching a student. (30-60 words per slide)", 
+              "code": "Optional code snippet to display." 
+            }
           ],
           "quiz": [
-            { "question": "string", "options": ["string"], "correctIndex": number }
+            { "question": "Quiz question testing the concept", "options": ["Option A", "Option B", "Option C", "Option D"], "correctIndex": 0 }
           ],
           "challenge": {
-            "instructions": "string (clear task instructions)",
-            "initialCode": "string (starting code)",
-            "solutionCheck": "string (JS code body that returns true if correct. Assume 'document' is available)"
+            "instructions": "Clear instructions for the coding task.",
+            "initialCode": "// Starter code\\n",
+            "solutionCheck": "JS code that returns true if the task is done correctly. Use document.getElementById to check DOM."
           }
         }
 
-        For the coding challenge:
-        The environment has these HTML elements pre-loaded that the user must manipulate: 
-        <h1 id="title">Hello</h1>, <div id="box">Box</div>, <p id="text">Text</p>, <button id="btn">Button</button>.
-
-        Make it fun, simple, and concise. 3-5 slides. 2 quiz questions. 1 simple coding task directly related to the topic.
+        CRITICAL REQUIREMENTS:
+        1. The "slides" MUST explicitly teach the syntax and logic required to pass the "quiz" and "challenge".
+        2. The "challenge" environment has these hidden HTML elements: <h1 id="title"></h1>, <div id="box"></div>, <p id="text"></p>, <button id="btn"></button>.
+        3. Challenge tasks should involve DOM manipulation (e.g., change text, change color on click, etc.).
+        4. Generate 5-7 slides to fully cover the topic.
+        5. Generate 2 quiz questions.
       `;
       const completion = await websim.chat.completions.create({
         messages: [
-          { role: "system", content: "You are a coding tutor. Output strict JSON only. No markdown formatting." },
+          { role: "system", content: "You are a master coding tutor. Output strictly valid JSON." },
           { role: "user", content: prompt }
         ],
         json: true
       });
       const content = JSON.parse(completion.content);
-      setAiContent(content);
+      setLoadingStatus("Synthesizing voice modules...");
+      const processedSlides = [];
+      for (let i = 0; i < content.slides.length; i++) {
+        const slide = content.slides[i];
+        setLoadingStatus(`Synthesizing slide ${i + 1}/${content.slides.length}...`);
+        const ttsResult = await websim.textToSpeech({
+          text: slide.text,
+          voice: "en-male"
+        });
+        const response = await fetch(ttsResult.url);
+        const blob = await response.blob();
+        const file = new File([blob], `level_${level.id}_slide_${i}.mp3`, { type: "audio/mpeg" });
+        const permanentUrl = await websim.upload(file);
+        const wordCount = slide.text.split(/\s+/).length;
+        const durationInSeconds = wordCount * 0.35 + 2.5;
+        const durationInFrames = Math.floor(durationInSeconds * 30);
+        processedSlides.push({
+          ...slide,
+          audioUrl: permanentUrl,
+          durationInFrames: Math.max(durationInFrames, 90)
+          // Minimum 3 seconds
+        });
+      }
+      const finalContent = {
+        ...content,
+        slides: processedSlides
+      };
+      setLoadingStatus("Saving to database...");
+      await room.collection("level_content_v2").create({
+        level_id: level.id,
+        data: finalContent
+      });
+      setAiContent(finalContent);
       setPhase("video");
     } catch (err) {
       console.error(err);
-      setError("Failed to summon the knowledge spirits. Please try again.");
+      setError("Failed to generate level. " + (err.message || "Unknown error"));
     }
   };
   const handleVideoComplete = () => {
@@ -75,17 +124,18 @@ function LevelView({ level, onComplete, onBack }) {
       onComplete();
     }, 4e3);
   };
+  const totalDuration = aiContent?.slides?.reduce((acc, s) => acc + (s.durationInFrames || 150), 0) || 300;
   if (phase === "loading") {
     return /* @__PURE__ */ jsxDEV("div", { className: "flex flex-col items-center justify-center h-full bg-slate-900 relative overflow-hidden", children: [
       /* @__PURE__ */ jsxDEV("div", { className: "absolute inset-0 bg-[url('asset_bg_space.png')] bg-cover opacity-20" }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 91,
+        lineNumber: 166,
         columnNumber: 9
       }, this),
-      /* @__PURE__ */ jsxDEV("div", { className: "z-10 flex flex-col items-center", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "z-10 flex flex-col items-center max-w-md text-center p-6", children: [
         /* @__PURE__ */ jsxDEV("div", { className: "animate-spin text-6xl mb-6", children: "\u{1F52E}" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 93,
+          lineNumber: 168,
           columnNumber: 11
         }, this),
         /* @__PURE__ */ jsxDEV("h2", { className: "text-2xl font-bold animate-pulse text-purple-300", children: [
@@ -94,74 +144,89 @@ function LevelView({ level, onComplete, onBack }) {
           "..."
         ] }, void 0, true, {
           fileName: "<stdin>",
-          lineNumber: 94,
+          lineNumber: 169,
           columnNumber: 11
         }, this),
-        /* @__PURE__ */ jsxDEV("p", { className: "text-slate-400 text-sm mt-2", children: level.title }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("p", { className: "text-slate-400 text-sm mt-4 font-mono", children: loadingStatus }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 95,
+          lineNumber: 170,
+          columnNumber: 11
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { className: "w-64 h-2 bg-slate-800 rounded-full mt-4 overflow-hidden", children: /* @__PURE__ */ jsxDEV("div", { className: "h-full bg-purple-500 animate-pulse w-full origin-left scale-x-[0.5] transition-transform duration-500" }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 172,
+          columnNumber: 14
+        }, this) }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 171,
           columnNumber: 11
         }, this)
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 92,
+        lineNumber: 167,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 90,
+      lineNumber: 165,
       columnNumber: 7
     }, this);
   }
   if (error) {
     return /* @__PURE__ */ jsxDEV("div", { className: "flex flex-col items-center justify-center h-full text-red-400 bg-slate-900", children: [
-      /* @__PURE__ */ jsxDEV("p", { children: error }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("div", { className: "text-4xl mb-4", children: "\u26A0\uFE0F" }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 104,
+        lineNumber: 182,
         columnNumber: 9
       }, this),
-      /* @__PURE__ */ jsxDEV("button", { onClick: onBack, className: "mt-4 px-4 py-2 bg-slate-700 rounded hover:bg-slate-600", children: "Back to Map" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("p", { className: "text-center px-4 mb-4", children: error }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 105,
+        lineNumber: 183,
+        columnNumber: 9
+      }, this),
+      /* @__PURE__ */ jsxDEV("button", { onClick: onBack, className: "px-6 py-2 bg-slate-700 rounded-full hover:bg-slate-600 font-bold text-white transition-colors", children: "Back to Map" }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 184,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 103,
+      lineNumber: 181,
       columnNumber: 7
     }, this);
   }
   return /* @__PURE__ */ jsxDEV("div", { className: "h-full flex flex-col bg-slate-900 relative", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "flex items-center justify-between p-3 border-b border-slate-700 bg-slate-800 z-50 shadow-lg", children: [
-      /* @__PURE__ */ jsxDEV("button", { onClick: onBack, className: "text-slate-400 hover:text-white flex items-center gap-1 text-sm font-bold", children: [
+      /* @__PURE__ */ jsxDEV("button", { onClick: onBack, className: "text-slate-400 hover:text-white flex items-center gap-1 text-sm font-bold transition-colors", children: [
         /* @__PURE__ */ jsxDEV("span", { children: "\u276E" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 115,
+          lineNumber: 194,
           columnNumber: 11
         }, this),
         " Map"
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 114,
+        lineNumber: 193,
         columnNumber: 9
       }, this),
       /* @__PURE__ */ jsxDEV("h2", { className: "font-bold text-base text-white", children: level.title }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 117,
+        lineNumber: 196,
         columnNumber: 9
       }, this),
-      /* @__PURE__ */ jsxDEV("div", { className: `text-[10px] px-2 py-1 rounded-full uppercase tracking-wider font-bold
+      /* @__PURE__ */ jsxDEV("div", { className: `text-[10px] px-2 py-1 rounded-full uppercase tracking-wider font-bold transition-colors duration-500
             ${phase === "video" ? "bg-blue-900 text-blue-200" : ""}
             ${phase === "quiz" ? "bg-purple-900 text-purple-200" : ""}
             ${phase === "code" ? "bg-green-900 text-green-200" : ""}
+            ${phase === "success" ? "bg-yellow-900 text-yellow-200" : ""}
         `, children: phase.toUpperCase() }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 118,
+        lineNumber: 197,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 113,
+      lineNumber: 192,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "flex-1 overflow-hidden relative", children: [
@@ -171,7 +236,7 @@ function LevelView({ level, onComplete, onBack }) {
           {
             component: LessonComposition,
             inputProps: { slides: aiContent.slides },
-            durationInFrames: aiContent.slides.length * 150,
+            durationInFrames: totalDuration,
             fps: 30,
             compositionWidth: 540,
             compositionHeight: 960,
@@ -184,13 +249,13 @@ function LevelView({ level, onComplete, onBack }) {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 132,
+            lineNumber: 212,
             columnNumber: 15
           },
           this
         ) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 131,
+          lineNumber: 211,
           columnNumber: 13
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -204,19 +269,19 @@ function LevelView({ level, onComplete, onBack }) {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 145,
+            lineNumber: 225,
             columnNumber: 13
           },
           this
         )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 130,
+        lineNumber: 210,
         columnNumber: 11
       }, this),
       phase === "quiz" && /* @__PURE__ */ jsxDEV(Quiz, { questions: aiContent.quiz, onComplete: handleQuizPass }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 155,
+        lineNumber: 235,
         columnNumber: 11
       }, this),
       phase === "code" && /* @__PURE__ */ jsxDEV(
@@ -229,52 +294,40 @@ function LevelView({ level, onComplete, onBack }) {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 159,
+          lineNumber: 239,
           columnNumber: 11
         },
         this
       ),
       phase === "success" && /* @__PURE__ */ jsxDEV("div", { className: "absolute inset-0 z-50 flex flex-col items-center justify-center bg-green-900/90 backdrop-blur-md", children: [
-        /* @__PURE__ */ jsxDEV(
-          motion.div,
-          {
-            initial: { scale: 0 },
-            animate: { scale: 1 },
-            className: "text-8xl mb-4",
-            children: "\u{1F389}"
-          },
-          void 0,
-          false,
-          {
-            fileName: "<stdin>",
-            lineNumber: 167,
-            columnNumber: 13
-          },
-          this
-        ),
-        /* @__PURE__ */ jsxDEV("h2", { className: "text-4xl font-bold text-white mb-2 drop-shadow-md", children: "Level Complete!" }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("div", { className: "text-8xl mb-6 animate-bounce", children: "\u{1F389}" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 174,
+          lineNumber: 247,
           columnNumber: 13
         }, this),
-        /* @__PURE__ */ jsxDEV("p", { className: "text-green-200 text-lg", children: "Knowledge +100" }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("h2", { className: "text-4xl font-bold text-white mb-2 drop-shadow-md", children: "Level Complete!" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 175,
+          lineNumber: 248,
+          columnNumber: 13
+        }, this),
+        /* @__PURE__ */ jsxDEV("p", { className: "text-green-200 text-lg mb-8", children: "Knowledge +100" }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 249,
           columnNumber: 13
         }, this)
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 166,
+        lineNumber: 246,
         columnNumber: 11
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 128,
+      lineNumber: 208,
       columnNumber: 7
     }, this)
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 111,
+    lineNumber: 190,
     columnNumber: 5
   }, this);
 }

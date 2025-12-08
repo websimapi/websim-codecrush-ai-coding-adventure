@@ -42,7 +42,8 @@ const Slide = ({ title, text, code, audioUrl, index }) => {
         backgroundColor: "rgba(0,0,0,0.3)",
         padding: 24,
         borderRadius: 12,
-        backdropFilter: "blur(5px)"
+        backdropFilter: "blur(5px)",
+        wordWrap: "break-word"
       }, children: text }, void 0, false, {
         fileName: "<stdin>",
         lineNumber: 35,
@@ -54,16 +55,17 @@ const Slide = ({ title, text, code, audioUrl, index }) => {
         borderRadius: 15,
         fontFamily: "monospace",
         color: "#4ade80",
-        fontSize: 18,
+        fontSize: 16,
         whiteSpace: "pre-wrap",
         border: "2px solid #334155",
         boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
         textAlign: "left",
-        maxHeight: "350px",
-        overflow: "hidden"
+        maxHeight: "400px",
+        overflow: "hidden",
+        width: "100%"
       }, children: code }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 51,
+        lineNumber: 52,
         columnNumber: 11
       })
     ] }, void 0, true, {
@@ -86,16 +88,16 @@ const LessonComposition = ({ slides }) => {
     currentStart += duration;
     return /* @__PURE__ */ jsxDEV(Sequence, { from, durationInFrames: duration, children: /* @__PURE__ */ jsxDEV(Slide, { ...slide, index }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 87,
+      lineNumber: 89,
       columnNumber: 13
     }) }, index, false, {
       fileName: "<stdin>",
-      lineNumber: 86,
+      lineNumber: 88,
       columnNumber: 11
     });
   }) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 79,
+    lineNumber: 81,
     columnNumber: 5
   });
 };

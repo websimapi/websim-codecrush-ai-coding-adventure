@@ -1,1 +1,10 @@
-{"content":"import React, { useState, useEffect } from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport App from \"./components/App.jsx\";\n\nconst root = createRoot(document.getElementById(\"root\"));\nroot.render(<App />);\n\nimport React from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport App from \"./components/App.jsx\";\n\nconst root = createRoot(document.getElementById(\"root\"));\nroot.render(<App />);\n\n"}
+import { jsxDEV } from "react/jsx-dev-runtime";
+import React from "react";
+import { createRoot } from "react-dom/client";
+import App from "./components/App.jsx";
+const root = createRoot(document.getElementById("root"));
+root.render(/* @__PURE__ */ jsxDEV(App, {}, void 0, false, {
+  fileName: "<stdin>",
+  lineNumber: 6,
+  columnNumber: 13
+}));
